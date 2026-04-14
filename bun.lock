@@ -1,0 +1,81 @@
+import { ReactNode, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Shield, LayoutDashboard, Ban, Users, FileText, LogOut, Menu, X, ChevronRight, VolumeX, AlertTriangle } from 'lucide-react';
+
+const navItems = [
+  { path: '/',        label: 'Dashboard',    icon: LayoutDashboard },
+  { path: '/bans',    label: 'Bans',         icon: Ban },
+  { path: '/mutes',   label: 'Mutes',        icon: VolumeX },
+  { path: '/warns',   label: 'Verwarnungen', icon: AlertTriangle },
+  { path: '/players', label: 'Spieler',      icon: Users },
+  { path: '/audit',   label: 'Audit Log',    icon: FileText },
+];
+
+export default function Layout({ children }: { children: ReactNode }) {
+  const { signOut, user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleNav = (path: string) => { navigate(path); setSidebarOpen(false); };
+
+  return (
+    <div className="flex min-h-screen">
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      <aside className={`fixed inset-y-0 left-0 z-50 w-60 bg-sidebar border-r border-sidebar-border flex flex-col transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex items-center gap-3 px-5 h-16 border-b border-sidebar-border">
+          <Shield className="h-7 w-7 text-primary" />
+          <div>
+            <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">BAN-GT</h1>
+            <p className="text-[0.65rem] uppercase tracking-widest text-muted-foreground">Admin Panel</p>
+          </div>
+        </div>
+
+        <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+          {navItems.map(item => {
+            const active = location.pathname === item.path;
+            return (
+              <button key={item.path} onClick={() => handleNav(item.path)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  active ? 'bg-primary/15 text-primary' : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                }`}>
+                <item.icon className="h-4 w-4" />
+                {item.label}
+                {active && <ChevronRight className="h-3 w-3 ml-auto" />}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-sidebar-border">
+          <div className="flex items-center gap-3 px-3 py-2 mb-2">
+            <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">
+              {user?.email?.[0]?.toUpperCase() || 'A'}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground truncate">{user?.email || 'Admin'}</p>
+            </div>
+          </div>
+          <button onClick={signOut} className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-destructive hover:bg-destructive/10 transition-colors">
+            <LogOut className="h-4 w-4" /> Abmelden
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex-1 lg:ml-60">
+        <header className="sticky top-0 z-30 h-14 bg-background/80 backdrop-blur border-b border-border flex items-center px-4 lg:hidden">
+          <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
+            {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <Shield className="h-5 w-5 text-primary ml-3" />
+          <span className="ml-2 font-bold text-sm">BAN-GT</span>
+        </header>
+        <main className="p-6 animate-fade-in">{children}</main>
+      </div>
+    </div>
+  );
+}
